@@ -161,13 +161,26 @@ export function readPidArgv0(pid: number): string {
  *      caught exactly that — the suite identified itself as our Xvfb.
  *   2. Start time matches the recorded value (PID reuse defense)
  */
+// Linux kernel start ticks survive exec and wall-clock adjustment. Include the
+// boot identity so a persisted handle cannot match a PID after a reboot.
+function xvfbStartIdentity(pid: number): string {
+  if (process.platform !== 'linux') return readPidStartTime(pid);
+  try {
+    const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+    const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+    const boot = fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
+    return /^\d+$/.test(fields[19] || '') && /^[a-f0-9-]+$/.test(boot)
+      ? `linux-proc:${boot}:${fields[19]}` : '';
+  } catch { return ''; }
+}
+
 export function isOurXvfb(pid: number, recordedStartTime: string): boolean {
   if (!pid || !recordedStartTime) return false;
   const argv0 = readPidArgv0(pid);
   if (!argv0) return false;
   const base = argv0.split('/').pop() ?? '';
   if (base.toLowerCase() !== 'xvfb') return false;
-  const currentStart = readPidStartTime(pid);
+  const currentStart = recordedStartTime.startsWith('linux-proc:') ? xvfbStartIdentity(pid) : readPidStartTime(pid);
   if (!currentStart) return false;
   return currentStart === recordedStartTime;
 }
@@ -184,7 +197,7 @@ export class XvfbDisplayTakenError extends Error {}
 export async function spawnXvfb(displayNum: number): Promise<XvfbHandle> {
   const display = `:${displayNum}`;
   if (!isDisplayFree(displayNum)) throw new XvfbDisplayTakenError(`X display ${display} is already reserved; refusing to replace it`);
-  if (!readPidStartTime(process.pid)) throw new Error('Cannot start Xvfb without process start-time ownership checks');
+  if (!xvfbStartIdentity(process.pid)) throw new Error('Cannot start Xvfb without process start-time ownership checks');
 
   // Spawn detached: Xvfb's lifetime is tied to whether we've explicitly
   // killed it via the handle's close() method, not to the parent process.
@@ -206,7 +219,7 @@ export async function spawnXvfb(displayNum: number): Promise<XvfbHandle> {
     fs.closeSync(stderrFd);
   }
   proc.unref();
-  const startTime = readPidStartTime(proc.pid);
+  const startTime = xvfbStartIdentity(proc.pid);
   try {
     return await awaitXvfbReady(proc, displayNum, startTime, stderrPath);
   } finally {
@@ -219,9 +232,9 @@ async function awaitXvfbReady(proc: ReturnType<typeof Bun.spawn>, displayNum: nu
 
   // Wait for the X server to become reachable — Xvfb takes a few hundred ms
   // to bind. Probe via xdpyinfo with retries.
-  const deadline = Date.now() + 3000;
+  const deadline = performance.now() + 3000;
   let ready = false;
-  while (Date.now() < deadline) {
+  while (performance.now() < deadline) {
     await Bun.sleep(100);
     // If Xvfb crashed during startup, fail fast.
     if (proc.exitCode != null) {
@@ -294,8 +307,8 @@ export function cleanupXvfb(state: { pid: number; startTime: string; display: st
   // Wait briefly for Xvfb to exit, then SIGKILL if still alive.
   // An exited child stays a zombie until our event loop reaps it, and this
   // synchronous wait blocks that loop, so a zombie counts as exited here.
-  const deadline = Date.now() + 1000;
-  while (Date.now() < deadline) {
+  const deadline = performance.now() + 1000;
+  while (performance.now() < deadline) {
     if (!isProcessAlive(state.pid) || isZombie(state.pid)) break;
     Bun.sleepSync(10);
   }

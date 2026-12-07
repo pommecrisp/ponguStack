@@ -16,7 +16,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 
-const real = (p: string) => { try { return fs.realpathSync(p); } catch { return p; } };
+const real = (p: string) => { try { return fs.realpathSync.native(p); } catch { return p; } };
 const tmpdirIsDistinct = real(os.tmpdir()) !== real(TEMP_DIR);
 
 describe('TEMP_DIRS allowlist shape', () => {

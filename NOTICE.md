@@ -1,3 +1,10 @@
+# ponguStack attribution
+
+ponguStack is pommecrisp's Codex-first adaptation of gstack by Garry Tan
+and contributors. The inherited MIT license and notices below remain in force.
+Playwright and Chromium distributions retain their own licenses and notices.
+Do not strip notices when packaging browser releases.
+
 # Third-Party Notices
 
 gstack is MIT. The files below contain material derived from Apache-2.0 works,

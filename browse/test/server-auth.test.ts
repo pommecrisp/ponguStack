@@ -488,7 +488,7 @@ describe('Server auth security', () => {
   // Regression: connect command crashed with "domains is not defined" because
   // a stray `domains,` variable was in the status fetch body (cli.ts:852).
   test('connect command status fetch body has no undefined variable references', () => {
-    const connectBlock = sliceBetween(CLI_SRC, 'Launching headed Chromium', 'Terminal agent started');
+    const connectBlock = sliceBetween(CLI_SRC, 'Launching ponguStack Chromium', 'Terminal agent started');
     // The status fetch should use a clean JSON body
     expect(connectBlock).toContain("command: 'status'");
     // Must NOT contain a bare `domains` reference in the fetch body
@@ -512,7 +512,7 @@ describe('Server auth security', () => {
     // The connect command starts its server with buildHeadedServerEnv, the
     // same env the --supervise respawn uses, and that env disables the
     // parent-PID watchdog.
-    const connectBlock = sliceBetween(CLI_SRC, 'Launching headed Chromium', 'Terminal agent started');
+    const connectBlock = sliceBetween(CLI_SRC, 'Launching ponguStack Chromium', 'Terminal agent started');
     expect(connectBlock).toContain('startServer(buildHeadedServerEnv(globalFlags))');
     expect(buildHeadedServerEnv({ proxyUrl: null, configHash: '' }).BROWSE_PARENT_PID).toBe('0');
   });

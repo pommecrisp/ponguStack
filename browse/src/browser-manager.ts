@@ -22,8 +22,9 @@ import { addConsoleEntry, addNetworkEntry, addDialogEntry, networkBuffer, type D
 import { emitActivity } from './activity';
 import { validateNavigationUrl, blockedNavigationReason } from './url-validation';
 import { TabSession, type RefEntry } from './tab-session';
-import { resolveChromiumProfile, cleanSingletonLocks, resolveConfig } from './config';
+import { resolveChromiumProfile, cleanSingletonLocks, resolveConfig, resolveGstackHome } from './config';
 import { ensureProjectProfile } from './chromium-profiles';
+import { createTaskExtension, removeTaskExtension } from './task-extension';
 import { launchWithXProtectHeal } from './xprotect-heal';
 import { readPidStartTime, shouldSpawnXvfb, spawnFreeXvfb, xvfbInstallHint, type XvfbHandle } from './xvfb';
 import { withCdpSession } from './cdp-bridge';
@@ -73,8 +74,8 @@ export function isCustomChromium(): boolean {
 /**
  * Decide whether Playwright should request Chromium's sandbox.
  *
- * Returns false on Windows (Bun→Node→Chromium chain breaks the sandbox,
- * GitHub #276) and on Linux under root / CI / container (sandbox needs
+ * Windows uses the Node.js transport and requests Chromium sandboxing.
+ * Returns false on Linux under root / CI / container (sandbox needs
  * unprivileged user namespaces, which are missing for root and typically
  * disabled in containers).
  *
@@ -88,7 +89,7 @@ export function isCustomChromium(): boolean {
  * (Playwright will add it anyway when this returns false) and harmless.
  */
 export function shouldEnableChromiumSandbox(): boolean {
-  if (process.platform === 'win32') return false;
+  if (process.platform === 'win32') return true;
   // Explicit user override for Ubuntu/AppArmor and similar environments where
   // unprivileged Chromium sandboxing is blocked even for normal users (the
   // sandbox needs unprivileged user namespaces that the host policy denies,
@@ -280,6 +281,7 @@ export interface BrowserState {
 }
 
 export class BrowserManager {
+  private taskExtensionDir: string | null = null;
   private browser: Browser | null = null;
   private context: BrowserContext | null = null;
   // Proxy config applied to chromium.launch() when set (D8). Set by server.ts
@@ -489,6 +491,13 @@ export class BrowserManager {
    * Find the gstack Chrome extension directory.
    * Checks: repo root /extension, global install, dev install.
    */
+  private findSessionExtensionPath(): string | null {
+    const source = this.findExtensionPath();
+    if (!source || process.env.PONGUSTACK_CODEX_SIDEBAR !== '1') return source;
+    this.taskExtensionDir ??= createTaskExtension(source, this.serverPort || 34567);
+    return this.taskExtensionDir;
+  }
+
   private findExtensionPath(): string | null {
     const fs = require('fs');
     const path = require('path');
@@ -714,7 +723,7 @@ export class BrowserManager {
     this.nextTabId = 1;
 
     // Find the gstack extension directory for auto-loading
-    const extensionPath = this.findExtensionPath();
+    const extensionPath = this.findSessionExtensionPath();
     const { STEALTH_LAUNCH_ARGS, buildGStackLaunchArgs } = await import('./stealth');
     const launchArgs = [
       '--hide-crash-restore-bubble',
@@ -746,7 +755,7 @@ export class BrowserManager {
       if (authToken) {
         const fs = require('fs');
         const path = require('path');
-        const gstackDir = path.join(process.env.HOME || '/tmp', '.gstack');
+        const gstackDir = resolveGstackHome();
         mkdirSecure(gstackDir);
         const authFile = path.join(gstackDir, '.auth.json');
         try {
@@ -807,32 +816,8 @@ export class BrowserManager {
       }
     }
 
-    // Build custom user agent: report as stock Chrome with the version
-    // matching the underlying Chromium binary. D6 (codex #18 correction):
-    // the previous "GStackBrowser" branding suffix was itself a high-entropy
-    // classifier — sites grepping UA for known browser strings caught us
-    // immediately. Branding still lives in the wrapper .app name + Dock icon
-    // + tray; it does NOT need to be in the UA string for the product to be
-    // "GBrowser." Removing it resolves the "looks like Chrome but identifies
-    // as GStackBrowser" contradiction codex flagged.
-    let customUA: string | undefined;
-    if (!this.customUserAgent) {
-      // Detect Chrome version from the Chromium binary
-      const chromePath = executablePath || chromium.executablePath();
-      try {
-        const versionProc = Bun.spawnSync([chromePath, '--version'], {
-          stdout: 'pipe', stderr: 'pipe', timeout: 5000,
-        });
-        const versionOutput = versionProc.stdout.toString().trim();
-        // Output like: "Google Chrome for Testing 145.0.6422.0" or "Chromium 145.0.6422.0"
-        const versionMatch = versionOutput.match(/(\d+\.\d+\.\d+\.\d+)/);
-        const chromeVersion = versionMatch ? versionMatch[1] : '131.0.0.0';
-        customUA = `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`;
-      } catch {
-        // Fallback: generic modern Chrome UA
-        customUA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-      }
-    }
+    // Keep Chromium's native OS/version identity unless the user overrides it.
+    // A hardcoded macOS user agent misidentified native Windows/Linux sessions.
 
     // T1: strip Playwright's automation-tell defaults. STEALTH_IGNORE_DEFAULT_ARGS
     // covers the originals (extension-loading blockers) plus --enable-automation
@@ -858,7 +843,7 @@ export class BrowserManager {
       chromiumSandbox: shouldEnableChromiumSandbox(),
       args: launchArgs,
       viewport: null,  // Use browser's default viewport (real window size)
-      userAgent: this.customUserAgent || customUA,
+      userAgent: this.customUserAgent || undefined,
       ...(executablePath ? { executablePath } : {}),
       ...(this.proxyConfig ? { proxy: this.proxyConfig } : {}),
       ignoreDefaultArgs: STEALTH_IGNORE_DEFAULT_ARGS,
@@ -1052,6 +1037,10 @@ export class BrowserManager {
     }
     await this.displayAllocation?.catch(() => {});
     this.closeOwnedDisplay();
+    if (this.taskExtensionDir) {
+      try { removeTaskExtension(this.taskExtensionDir); this.taskExtensionDir = null; }
+      catch (error) { console.warn('[ponguStack] Retaining extension copy after unconfirmed cleanup:', error); }
+    }
   }
 
   /** Health check — verifies Chromium is connected AND responsive */
@@ -1907,7 +1896,7 @@ export class BrowserManager {
       await this.ensureHeadedDisplay();
       const fs = require('fs');
       const path = require('path');
-      const extensionPath = this.findExtensionPath();
+      const extensionPath = this.findSessionExtensionPath();
       const { STEALTH_LAUNCH_ARGS, buildGStackLaunchArgs } = await import('./stealth');
       // Same blink-level stealth flags as launch()/launchHeaded(). Without
       // STEALTH_LAUNCH_ARGS the handed-off browser kept the AutomationControlled

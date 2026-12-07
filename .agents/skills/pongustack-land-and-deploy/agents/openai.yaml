@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · land-and-deploy"
+  short_description: "Merge and deploy an authorized release and verify health."

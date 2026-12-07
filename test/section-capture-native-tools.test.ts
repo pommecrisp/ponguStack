@@ -337,10 +337,12 @@ test('section completion clock includes setup and queueing without extending the
 const {spawnSync}=require('node:child_process');
 const fs=require('node:fs');
 const prompt=await Bun.stdin.text();
-await Bun.sleep(100); // CLI/API startup stays inside the same deadline.
+// Native init precedes work. The clock subprocess must consume the work
+// deadline rather than delaying this fixture's first protocol byte.
+console.log(JSON.stringify({type:'system',subtype:'init'}));
+await Bun.sleep(100); // CLI/API work stays inside the same deadline.
 const clock=spawnSync('bash',['-c','date -u +%Y-%m-%dT%H:%M:%SZ'],{encoding:'utf8'});
 fs.appendFileSync(${JSON.stringify(log)},JSON.stringify({prompt,args:process.argv.slice(2),at:Date.now(),clock:{code:clock.status,text:clock.stdout.trim()}})+'\\n');
-console.log(JSON.stringify({type:'system',subtype:'init'}));
 if(prompt==='hold') await Bun.sleep(5000);
 console.log(JSON.stringify({type:'result',subtype:'success',result:'Finished',num_turns:1}));
 `, {mode: 0o755});

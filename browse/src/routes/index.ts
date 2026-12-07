@@ -13,8 +13,12 @@ import { activityRoutes } from './activity';
 import { commandRoutes } from './commands';
 import { fileRoutes } from './files';
 import { inspectorRoutes } from './inspector';
+import { welcomeContextRoutes } from './welcome-context';
+import { codexRoutes } from './codex';
 
 export const ROUTES: readonly RouteEntry[] = [
+  ...codexRoutes,
+  ...welcomeContextRoutes,
   ...pairingRoutes,
   ...coreRoutes,
   ...ptyRoutes,

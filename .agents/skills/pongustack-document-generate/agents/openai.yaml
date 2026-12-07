@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · document-generate"
+  short_description: "Write missing documentation from inspected source code."

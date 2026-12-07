@@ -30,21 +30,26 @@ const LATER_WAVE_EDITS: Array<[string, string]> = [
   ['tmpfile=$(mktemp "${TMPDIR:-/tmp}/bun-install.XXXXXX")', 'tmpfile=$(mktemp)'],
 ];
 
-export function approvedCookieWorkflowSource(source: string): string {
+export function approvedCookieWorkflowSource(source: string, browserLineOffset = 0): string {
   let removedLines = 0;
   let historical = source
+    .replace(/^> Inherited gstack reference\.[\s\S]*?\n\n/, '')
     .replace('sha256sum < "$tmpfile" | awk \'{print $(1)}\'', 'sha256sum "$tmpfile" | awk \'{print $1}\'')
     .replace('shasum -a 256 < "$tmpfile" | awk \'{print $(1)}\'', 'shasum -a 256 "$tmpfile" | awk \'{print $1}\'')
     .replace(LATER_BROWSER_BLOCK, block => { removedLines = block.split('\n').length - 1; return ''; });
   for (const [later, earlier] of [...LATER_BROWSER_EDITS, ...LATER_PREAMBLE_EDITS, ...LATER_WAVE_EDITS]) historical = historical.replace(later, earlier);
   return historical
-    .replace(/(--- BEGIN FILE "BROWSER\.md" \(lines \d+-)(\d+)(; section\) ---)/, (_, head, end, tail) => `${head}${Number(end) - removedLines}${tail}`)
+    .replace(/(--- BEGIN FILE "BROWSER\.md" \(lines )(\d+)-(\d+)(; section\) ---)/, (_, head, start, end, tail) => `${head}${Number(start) - browserLineOffset}-${Number(end) - removedLines - browserLineOffset}${tail}`)
     .replace(/(--- BEGIN FILE "setup-browser-cookies\/SKILL\.md" \(lines )(\d+)-(\d+)(; entrypoint\) ---)/, (_, head, start, end, tail) => `${head}${APPROVED_ENTRYPOINT_START}-${APPROVED_ENTRYPOINT_START + Number(end) - Number(start)}${tail}`);
 }
 
 export function manualReviewFixture(root = resolve(import.meta.dir, '../..')): EvalTestEntry {
   const approval = JSON.parse(readFileSync(resolve(root, COOKIE_MANUAL_REVIEW_FILE), 'utf8'));
-  const prompt = approvedCookieWorkflowSource(buildCookieWorkflowJudgeInput(root).prompt);
+  // The fork's provenance banner precedes the judged section; reconstruct the
+  // historical line coordinates without changing the approved bytes or hash.
+  const browser = readFileSync(resolve(root, 'BROWSER.md'), 'utf8');
+  const banner = browser.startsWith('> Inherited gstack reference.') ? browser.slice(0, browser.indexOf('\n\n') + 2) : '';
+  const prompt = approvedCookieWorkflowSource(buildCookieWorkflowJudgeInput(root).prompt, banner ? banner.split('\n').length - 1 : 0);
   if (createHash('sha256').update(prompt).digest('hex') !== approval.prompt_sha256
     || Buffer.byteLength(prompt) !== approval.prompt_bytes) {
     throw new Error('Historical cookie approval fixture no longer reconstructs the exact approved prompt');

@@ -44,11 +44,12 @@ describe('package.json build scripts — POSIX shell compat (D-1460)', () => {
     expect(offending).toEqual([]);
   });
 
-  test('build script delegates .version writes to a shell script', () => {
+  test('the inherited build keeps shell-safe version writes alongside the native ponguStack build', () => {
     // Bun rejects `( git ... ) > path/.version`.
-    const build = PKG.scripts.build ?? '';
+    const build = PKG.scripts['upstream:build'] ?? '';
     expect(build).not.toMatch(/>\s*\S+\/\.version/);
     expect(build).toBe('bash scripts/build.sh');
+    expect(PKG.scripts.build).toBe('bun run scripts/pongustack-build.ts');
     expect(BUILD_SCRIPT).toContain('bash scripts/write-version-files.sh');
   });
 });

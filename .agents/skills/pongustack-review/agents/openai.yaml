@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · review"
+  short_description: "Review a change for actionable correctness defects."

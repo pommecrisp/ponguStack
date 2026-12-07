@@ -149,7 +149,7 @@ setInterval(()=>{},1000);
   fs.writeFileSync(worker, `import {mock} from 'bun:test';\nimport * as fs from 'node:fs';\n` +
     `const screenModule=${JSON.stringify(screenModule)};\nconst originalScreen=(await import(screenModule)).createPtyScreen;\n` + String.raw`
 const mode=process.env.BOUNDARY_MODE;
-let start=0, reads=0;
+let start=0, monotonicStart=0, reads=0;
 const log=(event,extra={})=>fs.appendFileSync(process.env.BOUNDARY_EVENTS,JSON.stringify({event,at:Date.now(),invocation:1,...extra})+'\n');
 if(mode==='boot') {
   const sleep=Bun.sleep.bind(Bun);
@@ -163,10 +163,10 @@ if(mode==='boot') {
 }
 if(mode==='screen') mock.module(screenModule,()=>({createPtyScreen:async(...args)=>{
   const screen=await originalScreen(...args);
-  return {...screen,read:async()=>{reads++; await Bun.sleep(Math.max(0,start+3200-Date.now()));return screen.read();}};
+  return {...screen,read:async()=>{reads++; await Bun.sleep(Math.max(0,monotonicStart+3200-performance.now()));return screen.read();}};
 }}));
 ` + `const {runPlanSkillCounting}=await import(${JSON.stringify(helper)});\n` + String.raw`
-start=Date.now();log('body');
+start=Date.now();monotonicStart=performance.now();log('body');
 const observation=await runPlanSkillCounting({skillName:'plan-design-review',slashCommand:'/plan-design-review',
   followUpPrompt:'Review the deadline fixture.',isLastStep0AUQ:()=>false,reviewCountCeiling:8,timeoutMs:mode==='boot'?6000:8000,
   ...(mode==='boot'?{}:{startupReadyMarker:'COUNT_BOUNDARY_FIXTURE_READY'}),
@@ -174,11 +174,11 @@ const observation=await runPlanSkillCounting({skillName:'plan-design-review',sla
     const ready=fs.readFileSync(process.env.BOUNDARY_EVENTS,'utf8').trim().split('\n').map(line=>JSON.parse(line)).find(event=>event.event==='ready');
     if(!Object.isFrozen(context)||context.cwd!==ready.cwd||!Number.isFinite(context.deadlineAt)||context.deadlineAt<=Date.now()||context.deadlineAt>start+8000)
       throw new Error('Picker did not receive its owned fixture and bounded deadline');
-    log('picker');while(Date.now()-start<2800){};return 2;
+    log('picker');while(performance.now()-monotonicStart<2800){};return 2;
   },
   env:{BOUNDARY_EVENTS:process.env.BOUNDARY_EVENTS}});
 const events=fs.readFileSync(process.env.BOUNDARY_EVENTS,'utf8').trim().split('\n').map(line=>JSON.parse(line));
-log('returned',{outcome:observation.outcome,elapsed:Date.now()-start,reads,fixtureGone:!fs.existsSync(events.find(e=>e.event==='ready').cwd)});
+log('returned',{outcome:observation.outcome,elapsed:performance.now()-monotonicStart,reads,fixtureGone:!fs.existsSync(events.find(e=>e.event==='ready').cwd)});
 `);
   const children: ReturnType<typeof Bun.spawn>[] = [];
   const timers: ReturnType<typeof setTimeout>[] = [];

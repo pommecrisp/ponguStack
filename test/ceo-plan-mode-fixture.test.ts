@@ -28,9 +28,9 @@ mock.module(runner, () => ({
     const fact = { cwd: opts.cwd, checked: false, asserted: false };
     attempts.push(fact);
     expect(path.dirname(opts.cwd)).toBe(${JSON.stringify(directory)});
-    expect(fs.realpathSync(opts.cwd)).not.toBe(fs.realpathSync(root));
+    expect(fs.realpathSync.native(opts.cwd)).not.toBe(fs.realpathSync.native(root));
     const git = args => execFileSync('git', args, { cwd: opts.cwd, encoding: 'utf8', timeout: 5000 });
-    expect(fs.realpathSync(git(['rev-parse', '--show-toplevel']).trim())).toBe(fs.realpathSync(opts.cwd));
+    expect(fs.realpathSync.native(git(['rev-parse', '--show-toplevel']).trim())).toBe(fs.realpathSync.native(opts.cwd));
     expect(git(['rev-parse', 'origin/main']).trim()).toBe(git(['rev-parse', 'HEAD']).trim());
     expect(git(['status', '--porcelain'])).toBe('');
     expect(git(['ls-files']).trim().split('\\n')).toEqual(['CLAUDE.md', 'PLAN.md', 'README.md', 'src/tasks.ts']);

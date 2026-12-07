@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · benchmark"
+  short_description: "Compare performance against a measured baseline."

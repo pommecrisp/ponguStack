@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · qa"
+  short_description: "Test a browser, API, CLI, worker or webhook and repair defects."

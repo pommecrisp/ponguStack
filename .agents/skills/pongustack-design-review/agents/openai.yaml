@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · design-review"
+  short_description: "Audit a rendered interface and verify requested repairs."

@@ -18,6 +18,9 @@
 import { afterEach, beforeAll } from 'bun:test';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { prepareWindowsTestRuntime } from './test/helpers/windows-runtime';
+
+prepareWindowsTestRuntime();
 
 // State-root hermeticity (docs/state-root.md). Tests isolate state with
 // GSTACK_HOME, but GSTACK_STATE_ROOT and GSTACK_STATE_DIR outrank or join it

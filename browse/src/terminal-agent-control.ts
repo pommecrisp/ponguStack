@@ -177,6 +177,7 @@ export function spawnTerminalAgent(opts: {
   /** Override script lookup for tests. */
   scriptPath?: string;
 }): number | null {
+  if (process.env.PONGUSTACK_CODEX_SIDEBAR === '1') return null;
   if (!Number.isSafeInteger(opts.ownerPid) || opts.ownerPid <= 0) throw new Error('terminal-agent requires a daemon owner PID');
   const stateDir = path.dirname(opts.stateFile);
   const script = opts.scriptPath || resolveTerminalAgentScript();

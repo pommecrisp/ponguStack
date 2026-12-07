@@ -65,8 +65,9 @@ export { LOG_RATE_LIMIT_MS };
 export const BUDGET_MS = 4500;
 export const STDIN_CAP_BYTES = 1024 * 1024;
 export const OUTPUT_CAP_BYTES = 8192;
-/** Left on the clock for post-processing, the stdout write and one ledger append after the vendor. */
-export const RESERVE_MS = 300;
+/** Keep cleanup, diagnostics and a bounded ledger append inside the unchanged
+ * 4.5 s hook deadline, including scheduler delay after a vendor timeout. */
+export const RESERVE_MS = 1000;
 /** Below this many ms left before the spawn, the vendor is not started at all. */
 export const MIN_SPAWN_MS = 500;
 /** Cap for each pre-spawn subprocess stage (stdin read, gate, git, policy); always min(cap, remaining). */

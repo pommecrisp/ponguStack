@@ -30,6 +30,7 @@ for (const scenario of ['success', 'completed-tool', 'status-updating', 'history
     const decoder = await createPtyScreen(120, 40);
     let raw = '', exited = false;
     const launchedAt = Date.now();
+    const monotonicStartedAt = performance.now();
     const proc = Bun.spawn([process.execPath, script], {
       cwd: dir, env: { ...process.env, CLAUDE_CONFIG_DIR: config, SEED_CASE: scenario },
       terminal: { cols: 120, rows: 40, data(_terminal, data) { const s = Buffer.from(data).toString(); raw += s; decoder.write(s); } },
@@ -81,7 +82,12 @@ for (const scenario of ['success', 'completed-tool', 'status-updating', 'history
         expect(sent.filter(s => s === '\r').length).toBeLessThanOrEqual(1);
         if (scenario.startsWith('startup-')) expect(sent).toEqual([]);
       }
-      expect(settledAt - deadlineAt).toBeLessThan(500);
+      // Elapsed limits use a monotonic clock: WSL/host clock synchronization
+      // can adjust Date.now() while this real PTY is running. Keep the same
+      // 1100 ms work budget and 500 ms settlement allowance.
+      const elapsedMs = performance.now() - monotonicStartedAt;
+      expect(elapsedMs - (deadlineAt - launchedAt), JSON.stringify({ scenario,
+        wallElapsedMs: settledAt - launchedAt, monotonicElapsedMs: elapsedMs })).toBeLessThan(500);
     } finally {
       if (!exited) proc.kill();
       await proc.exited;

@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · health"
+  short_description: "Report a repository’s available code quality checks."

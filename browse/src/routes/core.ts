@@ -19,7 +19,7 @@ function resolveWelcomePath(): string | null {
   const slug = /^[a-z0-9_-]+$/.test(rawSlug) ? rawSlug : 'unknown';
   const homeDir = process.env.HOME || process.env.USERPROFILE || '/tmp';
   const projectWelcome = path.join(resolveStateRoot(), 'projects', slug, 'designs', 'welcome-page-20260331', 'finalized.html');
-  if (fs.existsSync(projectWelcome)) return projectWelcome;
+  if (process.env.PONGUSTACK_CODEX_SIDEBAR !== '1' && fs.existsSync(projectWelcome)) return projectWelcome;
   // Fallback: built-in welcome page from gstack install. Reject SKILL_ROOT
   // values containing '..' for the same defense-in-depth reason.
   const rawSkillRoot = process.env.GSTACK_SKILL_ROOT || `${homeDir}/.claude/skills/gstack`;
@@ -30,6 +30,22 @@ function resolveWelcomePath(): string | null {
 }
 
 export const coreRoutes: RouteEntry[] = [
+  { method: 'GET', path: '/welcome/approvals.js', auth: 'none', surfaces: ['local'],
+    handler: () => {
+      const root = process.env.GSTACK_SKILL_ROOT;
+      if (!root || root.includes('..')) return new Response('Not found', { status: 404 });
+      try { return new Response(fs.readFileSync(path.join(root, 'extension/task-approval.js'), 'utf8'),
+        { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } }); }
+      catch { return new Response('Not found', { status: 404 }); }
+    } },
+  { method: 'GET', path: '/welcome/tasks.js', auth: 'none', surfaces: ['local'],
+    handler: () => {
+      const root = process.env.GSTACK_SKILL_ROOT;
+      if (!root || root.includes('..')) return new Response('Not found', { status: 404 });
+      try { return new Response(fs.readFileSync(path.join(root, 'browse/src/welcome-tasks.js'), 'utf8'),
+        { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } }); }
+      catch { return new Response('Not found', { status: 404 }); }
+    } },
   // Cookie picker sub-router — HTML page unauthenticated, data/action routes require auth
   {
     method: '*', path: '/cookie-picker', prefix: true, auth: 'handler', surfaces: ['local'],
@@ -37,7 +53,7 @@ export const coreRoutes: RouteEntry[] = [
     handler: (req, { url }, ctx) => handleCookiePickerRoute(url, req, ctx.browserManager, ctx.bootstrapRootToken),
   },
 
-  // Welcome page — served when GStack Browser launches in headed mode
+  // Welcome page — served when ponguStack Browser launches in headed mode
   {
     method: '*', path: '/welcome', auth: 'none', surfaces: ['local'],
     handler: () => {
@@ -45,17 +61,20 @@ export const coreRoutes: RouteEntry[] = [
       if (welcomePath) {
         try {
           const html = fs.readFileSync(welcomePath, 'utf-8');
-          return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+          return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+            ...(process.env.PONGUSTACK_CODEX_SIDEBAR === '1' ? { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } : {}),
+          } });
         } catch (err: any) {
           console.error('[browse] Failed to read welcome page:', welcomePath, err.message);
         }
       }
       // No welcome page found — serve a simple fallback (avoid ERR_UNSAFE_REDIRECT on Windows)
       return new Response(
-        `<!DOCTYPE html><html><head><title>GStack Browser</title>
+        `<!DOCTYPE html><html><head><title>ponguStack Browser</title>
           <style>body{background:#111;color:#fff;font-family:system-ui;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;}
           .msg{text-align:center;opacity:.7;}.gold{color:#f5a623;font-size:2em;margin-bottom:12px;}</style></head>
-          <body><div class="msg"><div class="gold">◈</div><p>GStack Browser ready.</p><p style="font-size:.85em">Waiting for commands from Claude Code.</p></div></body></html>`,
+          <body><div class="msg"><div class="gold">◈</div><p>ponguStack Browser ready.</p><p style="font-size:.85em">Ready for Codex browser commands.</p></div></body></html>`,
         { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
       );
     },

@@ -4,18 +4,22 @@ import * as path from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { windowsGitBash } from './helpers/windows-runtime';
 import { runPublicationHook } from '../autoplan/bin/phase-publication-hook.ts';
 
 const ROOT = path.join(import.meta.dir, '..');
 const SHIM = path.join(ROOT, 'autoplan/bin/phase-publication-hook');
+const BASH = windowsGitBash || Bun.which('bash') || 'bash';
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true }); });
 const input = { hook_event_name: 'PreToolUse', session_id: 'parent', cwd: ROOT,
   transcript_path: path.join(ROOT, 'missing-config/projects/project/parent.jsonl'), tool_name: 'Read',
   tool_use_id: 'current', tool_input: { file_path: path.join(ROOT, 'autoplan/sections/design-phase.md') } };
 function run(bytes: string, shim = SHIM, env = process.env) {
-  const child = spawnSync('bash', [shim], { input: bytes, encoding: 'utf8', timeout: 8_000,
-    env: { ...env, PATH: `${path.dirname(process.execPath)}:${env.PATH ?? ''}` } });
+  const fixturePath = `${path.dirname(process.execPath)}${path.delimiter}${env.PATH ?? ''}`;
+  const child = spawnSync(BASH, [shim], { input: bytes, encoding: 'utf8', timeout: 8_000,
+    env: { ...env, PATH: fixturePath, ...(process.platform === 'win32' ? { Path: fixturePath } : {}) } });
+  expect(child.error, String(child.error)).toBeUndefined();
   expect(child.signal).toBeNull(); expect(child.stdout.trim().split('\n')).toHaveLength(1);
   return { child, output: JSON.parse(child.stdout) };
 }

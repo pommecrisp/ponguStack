@@ -248,8 +248,10 @@ process.exit(code);
         await waitFor(path.join(directory, 'owned.shard-ready'));
         const readyAt = Date.now();
         let cancelledAt: number | undefined;
+        let cancelledMonotonicAt: number | undefined;
         if (mode.startsWith('cancel')) {
           cancelledAt = Date.now();
+          cancelledMonotonicAt = performance.now();
           harness.kill('SIGTERM');
         }
         const watchdog = setTimeout(() => harness.kill('SIGKILL'), 20000);
@@ -281,7 +283,7 @@ process.exit(code);
         if (cancelledAt !== undefined) {
           const interruption = JSON.parse(fs.readFileSync(path.join(directory, 'owned.interrupted'), 'utf8'));
           expect(interruption.at - cancelledAt).toBeLessThan(mode === 'cancel-cold-probes' ? 2500 : 1000);
-          expect(Date.now() - cancelledAt).toBeLessThan(mode === 'cancel-cold-probes' ? 6500 : 7000);
+          expect(performance.now() - cancelledMonotonicAt!).toBeLessThan(mode === 'cancel-cold-probes' ? 6500 : 7000);
         }
         if (mode.endsWith('cold-probes')) {
           if (mode === 'settle-cold-probes') expect(Date.now() - readyAt).toBeLessThan(10400);

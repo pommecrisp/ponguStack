@@ -120,7 +120,7 @@ export function resolveServerLaunch(
   metaDir: string = import.meta.dir,
   execPath: string = process.execPath,
 ): { runtime: 'node' | 'bun'; script: string } {
-  if (platform !== 'win32') return { runtime: 'bun', script: resolveServerScript(env, metaDir, execPath) };
+  if (platform !== 'win32' && env.PONGUSTACK_BROWSER_RUNTIME !== 'node') return { runtime: 'bun', script: resolveServerScript(env, metaDir, execPath) };
   // On Windows, hard-fail if server-node.mjs is missing — the Bun path is known broken.
   const script = resolveNodeServerScript(metaDir, execPath);
   if (!script) throw new Error('server-node.mjs not found. Run `bun run build` to generate the Windows server bundle.');
@@ -437,11 +437,13 @@ export function buildRestartEnv(
  */
 export function buildHeadedServerEnv(
   globalFlags: Pick<GlobalFlags, 'proxyUrl' | 'configHash'>,
+  env: Record<string, string | undefined> = process.env,
 ): Record<string, string> {
   return {
     BROWSE_HEADED: '1',
-    // Use a well-known port so the Chrome extension auto-connects.
-    BROWSE_PORT: '34567',
+    // ponguStack supplies per-session extension discovery, so it can allocate
+    // independent daemon ports. Preserve the inherited default for legacy callers.
+    ...(env.BROWSE_PORT ? { BROWSE_PORT: env.BROWSE_PORT } : env.PONGUSTACK_CODEX_SIDEBAR === '1' ? {} : { BROWSE_PORT: '34567' }),
     // Disable parent-process watchdog: the user controls the headed browser
     // window lifecycle. The CLI exits immediately after connect, so watching
     // it would kill the server ~15s later. Cleanup happens via browser
@@ -839,7 +841,7 @@ async function ensureServer(flags?: GlobalFlags): Promise<ServerState> {
   // fail fast with a clear error instead of silently starting a new one.
   if (process.env.BROWSE_NO_AUTOSTART === '1') {
     console.error('[browse] Server not available and BROWSE_NO_AUTOSTART is set.');
-    console.error('[browse] The headed browser may have been closed. Run /open-gstack-browser to restart.');
+    console.error('[browse] The headed browser may have been closed. Run $pongustack-open-pongustack-browser to restart.');
     process.exit(1);
   }
 
@@ -848,7 +850,7 @@ async function ensureServer(flags?: GlobalFlags): Promise<ServerState> {
   // Silently replacing it would be confusing — tell the user to reconnect.
   if (state && state.mode === 'headed' && isProcessAlive(state.pid)) {
     console.error(`[browse] Headed server running (PID ${state.pid}) but not responding.`);
-    console.error(`[browse] Run '/open-gstack-browser' to restart.`);
+    console.error(`[browse] Run '$pongustack-open-pongustack-browser' to restart.`);
     process.exit(1);
   }
 
@@ -1649,7 +1651,7 @@ async function main() {
   const args = globalFlags.args;
 
   if (args.length === 0 || args[0] === '--help' || args[0] === '-h') {
-    console.log(`gstack browse — Fast headless browser for AI coding agents
+    console.log(`ponguStack browse — Fast headless browser for AI coding agents
 
 Usage: browse <command> [args...]
 
@@ -1759,7 +1761,7 @@ Refs:           After 'snapshot', use @e1, @e2... as selectors:
     // Delete stale state file
     safeUnlinkQuiet(config.stateFile);
 
-    console.log('Launching headed Chromium with extension + terminal agent...');
+    console.log('Launching ponguStack Chromium with Codex sidebar...');
     try {
       // Start server in headed mode with extension auto-loaded
       const newState = await startServer(buildHeadedServerEnv(globalFlags));
@@ -1775,7 +1777,7 @@ Refs:           After 'snapshot', use @e1, @e2... as selectors:
         signal: AbortSignal.timeout(5000),
       });
       const status = await resp.text();
-      console.log(`Connected to real Chrome\n${status}`);
+      console.log(`Connected to ponguStack Chromium\n${status}`);
       // #1781: surface the window — it often opens behind/on another Space.
       raiseHeadedWindowMacOS();
       if (process.platform === 'darwin') {
@@ -2043,7 +2045,7 @@ Refs:           After 'snapshot', use @e1, @e2... as selectors:
           : `${tabCount} tab${tabCount === 1 ? '' : 's'}`;
         console.warn(`[browse] Live headless daemon has ${tabsPhrase}; continuing against it — pass --force-restart to relaunch headed, losing tabs/cookies.`);
       } else {
-        console.log('[browse] Opening GStack Browser so you can see what the remote agent does...');
+        console.log('[browse] Opening ponguStack Browser so you can see what the remote agent does...');
         // In compiled binaries, process.argv[1] is /$bunfs/... (virtual).
         // Use process.execPath which is the real binary on disk.
         const browseBin = process.execPath;

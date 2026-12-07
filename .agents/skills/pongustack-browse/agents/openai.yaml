@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · browse"
+  short_description: "Control ponguStack Chromium and capture browser evidence."

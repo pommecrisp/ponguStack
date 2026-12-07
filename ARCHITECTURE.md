@@ -1,3 +1,8 @@
+> Inherited gstack reference. For the current ponguStack build and Codex skill
+> contract, start with [README](README.md), [AGENTS](AGENTS.md) and
+> [migration status](docs/pongustack-migration.md). Commands below may describe
+> unported features.
+
 # Architecture
 
 This document explains **why** gstack is built the way it is. For setup and commands, see CLAUDE.md. For contributing, see CONTRIBUTING.md.

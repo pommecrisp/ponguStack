@@ -1,15 +1,14 @@
 {
-  "name": "gstack",
-  "version": "1.91.19",
-  "description": "Garry's Stack — Claude Code skills + fast headless browser. One repo, one install, entire AI engineering workflow.",
+  "name": "pongustack",
+  "version": "0.1.0-dev.4",
+  "description": "ponguStack \u2014 Codex-first engineering workflows and dedicated Chromium automation for Windows and Linux.",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "browse": "./browse/dist/browse",
-    "make-pdf": "./make-pdf/dist/pdf"
+    "pongustack": "./bin/pongustack.mjs"
   },
   "scripts": {
-    "build": "bash scripts/build.sh",
+    "build": "bun run scripts/pongustack-build.ts",
     "build:cso": "bash scripts/build-cso.sh",
     "format:cso": "prettier --write 'lib/cso/*.ts'",
     "format:cso:check": "prettier --check 'lib/cso/*.ts'",
@@ -64,7 +63,18 @@
     "test:pr": "EVALS_JOBS=${EVALS_JOBS:-2} bun run scripts/test-paid-shards.ts --tier gate --profile pr",
     "test:release": "EVALS_ALL=1 EVALS_FRESH=1 EVALS_CACHE_PURPOSE=release bun run scripts/test-paid-shards.ts --tier gate --profile full && EVALS_ALL=1 EVALS_FRESH=1 EVALS_CACHE_PURPOSE=release bun run scripts/test-paid-shards.ts --tier periodic --profile full",
     "eval:bg:pr": "bin/gstack-detach --label evals-pr --lock gstack-evals --timeout 92820 -- bun run test:pr",
-    "eval:bg:release": "bin/gstack-detach --label evals-release --lock gstack-evals --timeout 116700 -- bun run test:release"
+    "eval:bg:release": "bin/gstack-detach --label evals-release --lock gstack-evals --timeout 116700 -- bun run test:release",
+    "upstream:build": "bash scripts/build.sh",
+    "upstream:gen:skill-docs": "bun run scripts/gen-skill-docs.ts",
+    "skills:generate": "node scripts/pongustack-skills.mjs",
+    "skills:check": "node scripts/pongustack-skills.mjs --check",
+    "doctor": "node bin/pongustack.mjs doctor",
+    "browser": "node bin/pongustack.mjs browser",
+    "test:pongustack": "node --test test/pongustack/*.test.mjs",
+    "test:pongustack:tasks": "bun test test/pongustack/codex-routes.test.ts",
+    "test:pongustack:browser": "node scripts/pongustack-smoke.mjs",
+    "preview": "node scripts/pongustack-preview.mjs",
+    "package:prepare": "node scripts/pongustack-package.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.2.0",
@@ -77,7 +87,8 @@
     "socks": "^2.8.9"
   },
   "engines": {
-    "bun": ">=1.4.0"
+    "bun": ">=1.4.0",
+    "node": ">=22.0.0"
   },
   "keywords": [
     "browser",
@@ -85,16 +96,18 @@
     "playwright",
     "headless",
     "cli",
-    "claude",
     "ai-agent",
-    "devtools"
+    "devtools",
+    "codex",
+    "windows",
+    "pongustack"
   ],
   "devDependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.2.117",
     "@anthropic-ai/sdk": "^0.78.0",
     "@types/bun": "1.4.0",
     "prettier": "3.9.9",
-    "typescript": "7.0.2",
+    "typescript": "5.9.3",
     "xterm": "^5.3.0",
     "xterm-addon-fit": "^0.8.0"
   },

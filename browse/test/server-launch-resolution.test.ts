@@ -41,6 +41,13 @@ describe('resolveServerLaunch', () => {
       .toEqual({ runtime: 'bun', script: 'custom-server.ts' });
   });
 
+  test('ponguStack Linux runtime starts the bundled Node server without a source tree', () => {
+    withRuntime(['server-node.mjs'], dir => {
+      expect(resolveServerLaunch('linux', { PONGUSTACK_BROWSER_RUNTIME: 'node' }, COMPILED_META, path.join(dir, 'pongustack-browse')))
+        .toEqual({ runtime: 'node', script: path.join(dir, 'server-node.mjs') });
+    });
+  });
+
   test('importing the CLI resolves nothing: a missing server is reported only when one is started', () => {
     const src = fs.readFileSync(path.join(import.meta.dir, '..', 'src', 'cli.ts'), 'utf-8');
     expect(src).not.toMatch(/^const \w+ = resolve(Server|NodeServer)\w*\(/m);

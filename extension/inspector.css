@@ -1,4 +1,4 @@
-/* gstack browse — CSS Inspector overlay styles
+/* ponguStack Browser — CSS Inspector overlay styles
  * Injected alongside inspector.js into the active tab.
  * Design system: amber accent, zinc neutrals.
  */
@@ -18,7 +18,7 @@
   pointer-events: none;
   z-index: 2147483647;
   background: #27272A;
-  color: #e0e0e0;
+  color: #c0caf5;
   font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
   font-size: 11px;
   padding: 3px 8px;

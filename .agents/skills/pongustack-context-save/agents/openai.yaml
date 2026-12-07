@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · context-save"
+  short_description: "Save current decisions, evidence and remaining work locally."

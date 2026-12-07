@@ -102,6 +102,18 @@ const ADMITTED: Record<AuthKind, Cred[]> = {
 
 /** Every route the daemon serves, with the auth kind and surfaces a security review signed off on. */
 const EXPECTED_ROUTES: Array<[method: string, path: string, auth: AuthKind, surfaces: Surface[]]> = [
+  ['GET', '/codex/task', 'root-bearer', ['local']],
+  ['POST', '/codex/task', 'root-bearer', ['local']],
+  ['POST', '/codex/cancel', 'root-bearer', ['local']],
+  ['POST', '/codex/approval', 'root-bearer', ['local']],
+  ['POST', '/welcome/open', 'root-bearer', ['local']],
+  ['POST', '/welcome/session', 'handler', ['local']],
+  ['POST', '/welcome/state', 'handler', ['local']],
+  ['POST', '/welcome/task', 'handler', ['local']],
+  ['POST', '/welcome/cancel', 'handler', ['local']],
+  ['POST', '/welcome/approval', 'handler', ['local']],
+  ['GET', '/welcome/approvals.js', 'none', ['local']],
+  ['GET', '/welcome/tasks.js', 'none', ['local']],
   ['GET', '/connect', 'none', ['local', 'tunnel']],
   ['POST', '/connect', 'none', ['local', 'tunnel']],
   ['*', '/cookie-picker*', 'handler', ['local']],

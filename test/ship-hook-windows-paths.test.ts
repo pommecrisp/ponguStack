@@ -35,7 +35,7 @@ const git = (cwd: string, ...args: string[]) => {
 };
 
 beforeEach(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), 'ship-hook-paths-')));
+  root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ship-hook-paths-')));
   main = join(root, 'main');
   worktree = join(root, 'linked worktree');
   mkdirSync(main);
@@ -58,7 +58,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 function expectInstalledFromWorktree() {
   const hooks = git(worktree, 'rev-parse', '--git-path', 'hooks');
-  expect(resolve(worktree, hooks)).toBe(resolve(main, '.git', 'hooks'));
+  expect(realpathSync.native(resolve(worktree, hooks))).toBe(realpathSync.native(resolve(main, '.git', 'hooks')));
   const result = run('bash', ['-c', guard], worktree);
   expect(result.status, result.stderr).toBe(0);
   expect(result.stdout).toContain('REDACT_PREPUSH: true');

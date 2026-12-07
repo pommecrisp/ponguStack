@@ -52,7 +52,9 @@ describe('sidebar: chat tab + nav are removed, Terminal is sole primary surface'
   test('Terminal pane is .active by default and has the toolbar', () => {
     expect(HTML).toMatch(/<main[^>]*id="tab-terminal"[^>]*class="tab-content active"/);
     expect(HTML).toContain('id="terminal-toolbar"');
-    expect(HTML).toContain('id="terminal-restart-now"');
+    expect(HTML).toContain('id="codex-run"');
+    expect(HTML).toContain('id="codex-cancel"');
+    expect(HTML).toContain('sidepanel-codex.js');
   });
 
   test('Quick-actions buttons (Cleanup / Screenshot / Cookies) survive in the terminal toolbar', () => {

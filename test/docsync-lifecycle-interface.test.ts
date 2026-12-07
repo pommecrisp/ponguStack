@@ -22,7 +22,10 @@ test('fixture lifecycle guidance exposes owned skill paths and literal commands'
   expect(start).toBe(`GSTACK_SESSION_KIND=spawned ${skills}/bin/gstack-skill-start --skill document-release --model claude`);
   expect(end).toBe(`${skills}/bin/gstack-skill-end --skill document-release --outcome OUTCOME --session-id SESSION_ID_VALUE --tel-start TEL_START_VALUE --used-browse no`);
   expect(docsCommandAllowed(start, fixture)).toBe(true);
-  for (const command of [start, end]) expect(command).not.toMatch(/[\n\r~$\\|<>;]/);
+  for (const command of [start, end]) {
+    expect(command).not.toMatch(/[\n\r$\\|<>;]/);
+    expect(command).not.toMatch(/(?:^|\s)~/); // Windows 8.3 names may contain an interior tilde.
+  }
   expect(docsCommandAllowed(start.replaceAll('/', '\\'), fixture)).toBe(false);
   const source = fs.readFileSync(path.join(import.meta.dir, '../bin/gstack-skill-start'), 'utf8');
   expect(source).toContain('if [ -z "$PARENT_PID" ]; then');

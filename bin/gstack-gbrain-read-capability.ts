@@ -18,7 +18,7 @@ function readCapability(): Verdict {
   let state: any;
   let pin: string;
   try {
-    root = realpathSync(repo.stdout.trim());
+    root = realpathSync.native(repo.stdout.trim());
     const pinPath = join(root, '.gbrain-source');
     const statePath = join(resolveStateRoot(), '.gbrain-sync-state.json');
     if (statSync(pinPath).size > 512 || statSync(statePath).size > 64 * 1024)
@@ -33,7 +33,7 @@ function readCapability(): Verdict {
   if (!code?.ran || !code.ok || code.detail?.status !== 'ok' || code.detail.source_id !== pin
     || typeof code.detail.source_path !== 'string') return unknown('code sync did not verify this pinned source; run /sync-gbrain');
   try {
-    if (realpathSync(code.detail.source_path) !== root) return unknown('code sync belongs to another worktree');
+    if (realpathSync.native(code.detail.source_path) !== root) return unknown('code sync belongs to another worktree');
   } catch { return unknown('code sync worktree is unavailable'); }
   const run = (args: string[]) => {
     const invocation = gbrainInvocation(args);
@@ -52,7 +52,7 @@ function readCapability(): Verdict {
       return unknown('source registration returned an error');
     const matches = parseSourcesList(parsed).filter(row => row?.id === pin);
     if (matches.length !== 1 || typeof matches[0].local_path !== 'string'
-      || realpathSync(matches[0].local_path) !== root) return unknown('pinned source registration does not match this worktree');
+      || realpathSync.native(matches[0].local_path) !== root) return unknown('pinned source registration does not match this worktree');
     const count = matches[0].page_count;
     if (count !== undefined && count !== null) {
       if (!Number.isSafeInteger(count) || count < 0) return unknown('source page count is unverified');

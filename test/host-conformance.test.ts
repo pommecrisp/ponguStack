@@ -364,7 +364,16 @@ describe.skipIf(process.platform === 'win32')('host conformance kit', () => {
     const claude = readFileSync(join(config, 'skills/review/SKILL.md'), 'utf8');
     expect(claude).toContain(`\n${src}/bin/gstack-skill-start --skill "review" --model "claude"\n`);
     const codex = readFileSync(join(codexHome, 'skills/gstack-review/SKILL.md'), 'utf8');
+    // Namespaced ponguStack skills coexist with this inherited catalog.
+    // Preserve the install-root pin and exercise it outside the source tree.
     expect(codex).toContain(`GSTACK_ROOT="${codexHome}/skills/gstack"`);
+    const start = codex.slice(codex.indexOf('## Preamble')).match(/```bash\n([\s\S]*?)\n```/)![1];
+    const invoked = Bun.spawnSync(['bash', '-c', `${start}\nprintf 'RESOLVED_ROOT=%s\\n' "$GSTACK_ROOT"`], {
+      cwd: f.home, env: { ...f.env, ...env, GSTACK_ROOT: '' }, timeout: 30_000,
+    });
+    expect(invoked.exitCode, invoked.stderr.toString()).toBe(0);
+    expect(invoked.stdout.toString()).toContain('SKILL_START_PROTO: 1');
+    expect(invoked.stdout.toString()).toContain(`RESOLVED_ROOT=${codexHome}/skills/gstack`);
     expect(readFileSync(join(codexHome, 'skills/gstack-cso/SKILL.md'), 'utf8')).toContain(`Use \`${codexHome}/skills/gstack/bin/gstack-cso-launcher[.exe]\``);
     expect(realpathSync(join(codexHome, 'skills/gstack/bin'))).toBe(realpathSync(join(src, 'bin')));
     const rows = registryRows(f);

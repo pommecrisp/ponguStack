@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · deslop-shared-libs"
+  short_description: "Identify worthwhile shared-code extractions in a change."

@@ -1881,8 +1881,8 @@ describe('Doc inventory cross-check', () => {
     return dirs.sort();
   }
 
-  test('every skill is documented in AGENTS.md', () => {
-    const agents = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf-8');
+  test('every inherited skill is documented in its migration reference', () => {
+    const agents = fs.readFileSync(path.join(ROOT, 'docs/inherited-skills.md'), 'utf-8');
     const missing: string[] = [];
     for (const skill of discoverSkillDirs()) {
       // Match `/skill-name` as a token boundary.

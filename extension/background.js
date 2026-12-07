@@ -22,6 +22,19 @@ let healthInterval = null;
 // ─── Port Discovery ────────────────────────────────────────────
 
 async function loadPort() {
+  // A launcher-owned copy binds this profile to its daemon. A stale stored port
+  // must not silently attach another project's live browser on the default port.
+  try {
+    const response = await fetch(chrome.runtime.getURL('connection.json'));
+    if (response.ok) {
+      const connection = await response.json();
+      if (!Number.isInteger(connection.port) || connection.port < 1 || connection.port > 65535) throw new Error('Invalid ponguStack session port');
+      serverPort = connection.port;
+      return serverPort;
+    }
+  } catch (error) {
+    if (String(error).includes('Invalid ponguStack')) throw error;
+  }
   const data = await chrome.storage.local.get('port');
   serverPort = data.port || DEFAULT_PORT;
   return serverPort;

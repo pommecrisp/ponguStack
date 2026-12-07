@@ -48,3 +48,21 @@ Dockerfile*  text eol=lf
 # the content-addressed staged filename.
 lib/diagram-render/dist/*.html text eol=lf
 lib/diagram-render/dist/*.json text eol=lf
+
+# Agent hooks are extensionless shell scripts on Windows and Linux.
+hosts/**/hooks/* text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+bun.lock text eol=lf
+VERSION text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+browse/bin/* text eol=lf
+
+# Captured subprocess output must retain portable byte-for-byte diagnostics.
+*.stderr text eol=lf
+*.stdout text eol=lf
+**/bin/* text eol=lf
+
+# Hashed security corpus embeds this lockfile verbatim.
+test/fixtures/cso-eval/rails.Gemfile.lock text eol=lf

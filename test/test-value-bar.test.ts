@@ -233,9 +233,9 @@ describe('docs and registration', () => {
 
   test('/test-audit appears in every registration list', () => {
     const lists: [string, string][] = [
-      ['AGENTS.md', '| `/test-audit` |'],
-      ['README.md', '| `/test-audit` | **Test Auditor** |'],
-      ['README.md', '/deslop-shared-libs, /test-audit, /ship'],
+      ['docs/inherited-skills.md', '| `/test-audit` |'],
+      ['README.md', 'deslop-shared-libs, test-audit'],
+      ['scripts/pongustack-skills.mjs', "['test-audit',"],
       ['docs/skills.md', '| [`/test-audit`](#test-audit) |'],
       ['docs/skills.md', '## `/test-audit`'],
       ['gstack/llms.txt', '[/test-audit](test-audit/SKILL.md)'],
@@ -245,7 +245,8 @@ describe('docs and registration', () => {
       ['test/helpers/touchfiles-data.ts', "'test-audit-report-only': ['test-audit/**'"],
     ];
     expect(lists.filter(([file, text]) => !read(file).includes(text)).map(([file, text]) => `${file}: ${text}`)).toEqual([]);
-    expect(read('README.md').split('/deslop-shared-libs, /test-audit, /ship').length - 1).toBe(2);
+    expect(read('README.md').split('deslop-shared-libs, test-audit').length - 1).toBe(1);
+    expect(read('.agents/skills/pongustack-test-audit/SKILL.md')).toContain('name: pongustack-test-audit');
   });
 });
 

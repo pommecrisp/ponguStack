@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · open-pongustack-browser"
+  short_description: "Launch ponguStack’s visible Chromium browser."

@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · qa-only"
+  short_description: "Test and report behavior without changing product code or tests."

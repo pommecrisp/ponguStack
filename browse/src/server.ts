@@ -1,3 +1,4 @@
+import { issueWelcomeBootstrap } from './routes/welcome-context';
 /**
  * gstack browse server — persistent Chromium daemon
  *
@@ -1571,7 +1572,7 @@ export function buildFetchHandler(cfg: ServerConfig): ServerHandle {
   let agentRespawnGuardTripped = false;
   let consecutiveSpawnFailures = 0;
 
-  if (ownsTerminalAgent) {
+  if (ownsTerminalAgent && process.env.PONGUSTACK_CODEX_SIDEBAR !== '1') {
     agentWatchdogInterval = setInterval(() => {
       if (isShuttingDown) return;
       if (agentRespawnGuardTripped) return;
@@ -1993,7 +1994,8 @@ export async function start() {
       const currentUrl = browserManager.getCurrentUrl();
       if (currentUrl === 'about:blank' || currentUrl === '') {
         const page = browserManager.getPage();
-        await page.goto(`http://127.0.0.1:${port}/welcome`, { timeout: 3000 }).catch((err: any) => {
+        const fragment = process.env.PONGUSTACK_CODEX_SIDEBAR === '1' ? `#task-session=${issueWelcomeBootstrap(envCfg.authToken)}` : '';
+        await page.goto(`http://127.0.0.1:${port}/welcome${fragment}`, { timeout: 3000 }).catch((err: any) => {
           console.warn('[browse] Failed to navigate to welcome page:', err.message);
         });
       }

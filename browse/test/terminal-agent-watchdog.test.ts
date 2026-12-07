@@ -28,7 +28,7 @@ describe('terminal-agent watchdog (v1.44+)', () => {
     // Match the comment + the guard. The guard MUST be a positive check;
     // an inverted check would respawn for embedders and trample their PTY.
     const block = sliceBetween(src, '─── Terminal-Agent Watchdog', 'Factory-scoped validateAuth');
-    expect(block).toMatch(/if \(ownsTerminalAgent\)/);
+    expect(block).toContain("if (ownsTerminalAgent && process.env.PONGUSTACK_CODEX_SIDEBAR !== '1')");
     expect(block).toContain('agentWatchdogInterval = setInterval');
   });
 

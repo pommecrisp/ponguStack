@@ -677,3 +677,21 @@ describe('adversarial round: markdown edge cases the editors must survive', () =
     }
   });
 });
+
+
+test('ponguStack spec marker parses and survives a rendered design document', () => {
+  const source = '---\n# ponguStack: design-md-format=spec\ncolors:\n  primary: "#FF6B00"\n---\n\n# Product\n\n## Overview\nLocal product identity.\n';
+  const doc = parseDesignMd(source);
+  expect(doc.marker).toBe('spec');
+  const rendered = renderDesignMd(doc);
+  expect(rendered).toContain('# ponguStack: design-md-format=spec');
+  expect(parseDesignMd(rendered).marker).toBe('spec');
+});
+
+
+test('an authored ponguStack brand annotation survives spec parsing and rendering', () => {
+  const source = '---\n# ponguStack: Odiambo brand path design-md-format=spec\ncolors:\n  primary: "#FF5A1F"\n---\n\n## Overview\nOwned design.\n';
+  const doc = parseDesignMd(source);
+  expect(doc.marker).toBe('spec');
+  expect(renderDesignMd(doc)).toContain('# ponguStack: Odiambo brand path design-md-format=spec');
+});

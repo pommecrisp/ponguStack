@@ -209,9 +209,12 @@ export async function runPlanSkillFloorCheck(opts: PlanSkillFloorOptions): Promi
     },
     start: session => floorStart(run, session),
     poll: async () => {
-      if (!(driver.now() - run.start < timeoutMs)) return false;
-      await driver.sleep(2000);
-      return true;
+      const remaining = Math.min(run.deadlineAt - driver.now(), run.screenDeadlineAt - driver.monotonic());
+      if (remaining <= 0) return false;
+      // A short floor budget must not be spent in a fixed two-second sleep
+      // before the first ready question can be assessed.
+      await driver.sleep(Math.min(250, remaining));
+      return driver.now() < run.deadlineAt && driver.monotonic() < run.screenDeadlineAt;
     },
     tick: session => floorTick(run, session),
     timeout: session => floorFinish(run, session, {

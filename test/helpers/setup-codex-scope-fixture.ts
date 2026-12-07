@@ -59,7 +59,9 @@ export function fixture(layout: string) {
   const commands = join(dir, 'commands');
   for (const d of [home, other, commands, source]) fixtureMkdirSync(d, { recursive: true });
   for (const rel of [...files.stdout.split('\0').filter(Boolean), 'scripts/external-skill-names.ts', 'scripts/preflight-codex-overlap.ts']) {
-    if (/^(?:test|docs|browse\/test|\.github)\//.test(rel)) continue;
+    // This fixture models the inherited gstack installer, before any host namespace exists.
+    // The tracked ponguStack catalog is validated independently, not preinstalled here.
+    if (/^(?:test|docs|browse\/test|\.github|\.agents)\//.test(rel)) continue;
     const dest = join(source, rel);
     fixtureMkdirSync(dirname(dest), { recursive: true });
     if (lstatSync(join(ROOT, rel)).isSymbolicLink()) {

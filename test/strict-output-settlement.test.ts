@@ -33,8 +33,8 @@ async function expectStopped(pid: number) {
       throw error;
     }
   };
-  const deadline = Date.now() + 1000;
-  while (alive() && Date.now() < deadline) await Bun.sleep(10);
+  const deadline = performance.now() + 1000;
+  while (alive() && performance.now() < deadline) await Bun.sleep(10);
   expect(alive()).toBe(false);
 }
 
@@ -43,7 +43,7 @@ test('closed child with a stalled registered drain fails within the settlement b
   const classifier = new BunTestOutputClassifier();
   let release!: () => void;
   let closed = false;
-  const started = Date.now();
+  const started = performance.now();
   let watchdog: ReturnType<typeof setTimeout> | undefined;
   try {
     const pending = runShardChild({ ...options, hookStreams: child => {
@@ -63,7 +63,7 @@ test('closed child with a stalled registered drain fails within the settlement b
       expect(result.value.incompleteCapture?.childClosed).toBe(true);
       expect(result.value.incompleteCapture?.pendingStreams).toBe(1);
     }
-    expect(Date.now() - started).toBeLessThan(700);
+    expect(performance.now() - started).toBeLessThan(700);
     const exitCode = 'value' in result && !result.value.timedOut ? result.value.exitCode ?? 1 : 1;
     expect(strictTestExitCode(exitCode, classifier.end(), 1)).toBe(1);
   } finally {
@@ -78,7 +78,7 @@ test('a missing child close cannot bypass wall kill or bounded cleanup', async (
   const classifier = new BunTestOutputClassifier();
   const signals = ['SIGINT', 'SIGTERM', 'exit'] as const;
   const counts = signals.map(signal => process.listenerCount(signal));
-  const started = Date.now();
+  const started = performance.now();
   try {
     const result = await runShardChild({ ...options,
       args: ['-e', `process.stdout.write(${JSON.stringify(passingOutput)}); setInterval(() => {}, 1000)`],
@@ -91,7 +91,7 @@ test('a missing child close cannot bypass wall kill or bounded cleanup', async (
     });
     expect(result.timedOut).toBe(true);
     expect(result.incompleteCapture?.childClosed).toBe(false);
-    expect(Date.now() - started).toBeLessThan(700);
+    expect(performance.now() - started).toBeLessThan(700);
     expect(Buffer.concat(chunks).toString()).toBe(passingOutput);
     await expectStopped(child.pid!);
     expect(signals.map(signal => process.listenerCount(signal))).toEqual(counts);
@@ -118,13 +118,13 @@ test('normal exit drains a late registered promise and preserves the exit code',
 test('a stream rejection retains its original identity when another drain stalls', async () => {
   const cause = new Error('original capture failure');
   let release!: () => void;
-  const started = Date.now();
+  const started = performance.now();
   try {
     await expect(runShardChild({ ...options, hookStreams: child => {
       child.stdout!.resume(); child.stderr!.resume();
       return [Promise.reject(cause), new Promise<void>(resolve => { release = resolve; })];
     } })).rejects.toBe(cause);
-    expect(Date.now() - started).toBeLessThan(700);
+    expect(performance.now() - started).toBeLessThan(700);
   } finally { release(); }
 }, 30_000);
 
@@ -152,18 +152,19 @@ test.skipIf(process.platform === 'win32')('a surviving grandchild is actually st
 
 test('the owner absolute deadline shortens settlement but cannot extend the wall', async () => {
   for (const ownerRemainingMs of [90, 10_000]) {
-    const started = Date.now();
+    const started = performance.now();
+    const startedWall = Date.now();
     let release!: () => void;
     try {
-      const result = await runShardChild({ ...options, timeoutMs: 180, deadlineMs: started + ownerRemainingMs,
+      const result = await runShardChild({ ...options, timeoutMs: 180, deadlineMs: startedWall + ownerRemainingMs,
         hookStreams: child => {
           child.stdout!.resume(); child.stderr!.resume();
           return [new Promise<void>(resolve => { release = resolve; })];
         },
       });
       expect(result.timedOut).toBe(true);
-      expect(result.incompleteCapture?.deadlineMs).toBeLessThanOrEqual(started + Math.min(ownerRemainingMs, 180) + 5);
-      expect(Date.now() - started).toBeLessThan(Math.min(ownerRemainingMs, 180) + 250);
+      expect(result.incompleteCapture?.deadlineMs).toBeLessThanOrEqual(startedWall + Math.min(ownerRemainingMs, 180) + 5);
+      expect(performance.now() - started).toBeLessThan(Math.min(ownerRemainingMs, 180) + 250);
     } finally { release(); }
   }
 }, 30_000);
@@ -194,7 +195,7 @@ test.skipIf(process.platform === 'win32')('a grandchild holding the output pipe 
   const chunks: Buffer[] = [];
   let grandchildPid = 0;
   let child!: ChildProcess;
-  const started = Date.now();
+  const started = performance.now();
   try {
     const result = await runShardChild({ ...options,
       args: ['-e', `const { spawn } = require('node:child_process'); const p = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' }); console.log(p.pid); p.unref();`],
@@ -202,7 +203,7 @@ test.skipIf(process.platform === 'win32')('a grandchild holding the output pipe 
     });
     expect(result.timedOut).toBe(true);
     expect(result.incompleteCapture).toBeDefined();
-    expect(Date.now() - started).toBeLessThan(700);
+    expect(performance.now() - started).toBeLessThan(700);
     grandchildPid = Number(Buffer.concat(chunks).toString().trim());
     expect(grandchildPid).toBeGreaterThan(0);
     await expectStopped(grandchildPid);
@@ -246,7 +247,7 @@ test('spawn errors preserve their identity and metadata even when output never s
   let release!: () => void;
   let originalError: Error | undefined;
   let error: unknown;
-  const started = Date.now();
+  const started = performance.now();
   try {
     await runShardChild({ ...options, command: join(tmpdir(), 'strict-missing-command-c6ef6'), args: [],
       hookStreams: child => {
@@ -259,7 +260,7 @@ test('spawn errors preserve their identity and metadata even when output never s
   expect(originalError).toBeDefined();
   expect(error).toBe(originalError);
   expect((error as Error & { shardResult: unknown }).shardResult).toMatchObject({ timedOut: true, incompleteCapture: { pendingStreams: 1 } });
-  expect(Date.now() - started).toBeLessThan(700);
+  expect(performance.now() - started).toBeLessThan(700);
 }, 30_000);
 
 test('a rejected stream stays failed after a passing footer and reports incomplete capture', async () => {

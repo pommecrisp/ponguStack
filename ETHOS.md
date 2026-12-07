@@ -1,4 +1,4 @@
-# gstack Builder Ethos
+# Gary Tan on the gstack Builder Ethos
 
 These are the principles that shape how gstack thinks, recommends, and builds.
 Skill preambles carry condensed forms of some of them (completeness, voice,

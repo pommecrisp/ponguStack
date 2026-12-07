@@ -1,3 +1,8 @@
+> Inherited gstack reference. For the current ponguStack build and Codex skill
+> contract, start with [README](README.md), [AGENTS](AGENTS.md) and
+> [migration status](docs/pongustack-migration.md). Commands below may describe
+> unported features.
+
 # Browser — Aside first, gstack's own browser as the fallback
 
 gstack's browser surface in one document. Every skill that opens a web page —

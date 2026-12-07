@@ -186,7 +186,7 @@ describe('xvfb spawn → cleanup round trip (Linux + Xvfb only)', () => {
 });
 
 describe.skipIf(process.platform !== 'linux')('display allocation failure controls', () => {
-  test('missing ownership tooling fails before spawning Xvfb', () => {
+  test('unavailable native ownership evidence fails before spawning Xvfb', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gstack-xvfb-no-ps-'));
     const marker = path.join(root, 'spawned');
     fs.writeFileSync(path.join(root, 'Xvfb'), `#!/bin/sh\nprintf started > ${JSON.stringify(marker)}\nexit 0\n`, { mode: 0o755 });
@@ -194,7 +194,13 @@ describe.skipIf(process.platform !== 'linux')('display allocation failure contro
       const display = pickFreeDisplay(23000, 23100); // a range no other allocator in the suite uses
       expect(display).not.toBeNull();
       const child = Bun.spawnSync([process.execPath, '-e', `
-        import { spawnXvfb } from ${JSON.stringify(path.resolve(import.meta.dir, '../src/xvfb.ts'))};
+        import { mock } from 'bun:test';
+        const actual = await import('node:fs');
+        mock.module('fs', () => ({ ...actual, readFileSync(file, ...args) {
+          if (String(file).startsWith('/proc/')) throw Object.assign(new Error('native identity unavailable'), { code: 'EACCES' });
+          return actual.readFileSync(file, ...args);
+        } }));
+        const { spawnXvfb } = await import(${JSON.stringify(path.resolve(import.meta.dir, '../src/xvfb.ts'))});
         try { const handle = await spawnXvfb(${display}); handle.close(); process.exitCode = 1; }
         catch (err) { console.log(err.message); }
       `], { env: { ...process.env, PATH: root }, stdout: 'pipe', stderr: 'pipe', timeout: 10000 });

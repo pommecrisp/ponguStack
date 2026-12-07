@@ -2,6 +2,8 @@
 <html>
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ponguStack · Codex browser</title>
   <link rel="stylesheet" href="sidepanel.css">
   <link rel="stylesheet" href="lib/xterm.css">
 </head>
@@ -11,7 +13,7 @@
     <span class="conn-banner-text" id="conn-banner-text">Reconnecting...</span>
     <div class="conn-banner-actions" id="conn-banner-actions" style="display:none">
       <button class="conn-btn" id="conn-reconnect">Reconnect</button>
-      <button class="conn-btn conn-copy" id="conn-copy" title="Copy command">/open-gstack-browser</button>
+      <button class="conn-btn conn-copy" id="conn-copy" title="Copy command">$pongustack-open-pongustack-browser</button>
     </div>
   </div>
 
@@ -20,34 +22,26 @@
 
   <!-- Terminal pane is now the sole primary surface. Activity / Refs /
        Inspector still exist behind the `debug` toggle in the footer. -->
-  <main id="tab-terminal" class="tab-content active" role="tabpanel" aria-label="Terminal">
-    <!-- Toolbar with browser quick-actions on the left, Restart on the right.
-         Restart is always visible so the user can force a fresh claude any
-         time, not just from the ENDED state. -->
+  <main id="tab-terminal" class="tab-content active" role="tabpanel" aria-label="Codex tasks">
     <div class="terminal-toolbar" id="terminal-toolbar">
+      <strong>ponguStack</strong>
       <div class="terminal-toolbar-actions">
-        <button id="chat-cleanup-btn" class="terminal-toolbar-btn" title="Remove ads, banners, popups">🧹 Cleanup</button>
-        <button id="chat-screenshot-btn" class="terminal-toolbar-btn" title="Take a screenshot">📸 Screenshot</button>
-        <button id="chat-cookies-btn" class="terminal-toolbar-btn" title="Import cookies from your browser">🍪 Cookies</button>
+        <button id="chat-cleanup-btn" class="terminal-toolbar-btn" title="Stage a cleanup task">Cleanup</button>
+        <button id="chat-screenshot-btn" class="terminal-toolbar-btn" title="Take a screenshot">Screenshot</button>
+        <button id="chat-cookies-btn" class="terminal-toolbar-btn" title="Optional cookie import">Cookies</button>
       </div>
-      <button class="terminal-toolbar-btn" id="terminal-restart-now" title="Restart Claude Code session">↻ Restart</button>
     </div>
-    <div class="terminal-bootstrap" id="terminal-bootstrap">
-      <div class="terminal-bootstrap-icon">▸</div>
-      <p id="terminal-bootstrap-status">Starting Claude Code...</p>
-      <p class="muted" id="terminal-bootstrap-hint">Real PTY. Real terminal. Real claude.</p>
-      <pre id="loading-debug" class="muted" style="font-size:11px; font-family:'JetBrains Mono',monospace; white-space:pre-wrap; margin-top:8px; color:#71717A;"></pre>
-    </div>
-    <div class="terminal-install-card" id="terminal-install-card" style="display:none">
-      <p><strong>Claude Code not found</strong></p>
-      <p class="muted">Install: <a href="https://docs.anthropic.com/en/docs/claude-code" target="_blank">docs.anthropic.com/en/docs/claude-code</a></p>
-      <button class="install-retry-btn" id="terminal-install-retry">I installed it &mdash; try again</button>
-    </div>
-    <div class="terminal-mount" id="terminal-mount" style="display:none"></div>
-    <div class="terminal-ended" id="terminal-ended" style="display:none">
-      <p>Session ended.</p>
-      <button class="install-retry-btn" id="terminal-restart">Start a new session</button>
-    </div>
+    <form id="codex-form" class="codex-form">
+      <label for="codex-prompt">What should Codex examine?</label>
+      <textarea id="codex-prompt" rows="5" maxlength="16000" required placeholder="Review the current project or explain a browser finding."></textarea>
+      <label for="codex-mode">Task permissions</label><select id="codex-mode"><option value="read-only">Read only</option><option value="workspace-write">Edit project files · approval required</option></select><p class="muted">Uses your Codex model and login. Review the task and project before approving edits.</p>
+      <div class="codex-actions">
+        <button id="codex-run" type="submit">Run task</button>
+        <button id="codex-cancel" type="button" disabled>Cancel</button>
+      </div>
+    </form>
+    <p id="codex-status" class="codex-status" role="status">Connect the ponguStack browser to start.</p>
+    <section id="codex-approval" class="task-approval" aria-label="Task approval" aria-live="polite" hidden></section><pre id="codex-output" class="codex-output" aria-label="Codex task output"></pre>
   </main>
 
   <!-- Debug: Activity Tab (hidden by default) -->
@@ -187,6 +181,7 @@
   <script src="lib/xterm.js"></script>
   <script src="lib/xterm-addon-fit.js"></script>
   <script src="sidepanel.js"></script>
-  <script src="sidepanel-terminal.js"></script>
+  <script src="task-approval.js"></script>
+  <script src="sidepanel-codex.js"></script>
 </body>
 </html>

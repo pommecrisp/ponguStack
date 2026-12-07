@@ -374,7 +374,7 @@ describe('cookie import reliability', () => {
     expect(error).toBeInstanceOf(CookieImportError);
     expect(error.code).toBe('not_installed');
     expect(error.message).toContain(path.join('AppData', 'Roaming', 'Opera Software', 'Opera Stable'));
-    expect(error.message).not.toContain(path.join('AppData', 'Local'));
+    expect(error.message).not.toContain(path.join(home, 'AppData', 'Local'));
     expect(error.message).not.toContain('User Data');
     expect(error.message).not.toContain('fixture-secret-sentinel');
 
@@ -640,7 +640,7 @@ describe('cookie import reliability', () => {
     };
     const lists = {
       'commands.ts': line('browse/src/commands.ts', "'cookie-import-browser':"),
-      'README row': line('README.md', '| `/setup-browser-cookies` |'),
+      'inherited cookie registry': line('docs/inherited-hosts.md', 'Inherited cookie browser registry:'),
       'BROWSER.md sessions row': line('BROWSER.md', '| Your sessions are already there |'),
       'BROWSER.md picker': line('BROWSER.md', 'The picker recognizes'),
       'docs/skills.md row': line('docs/skills.md', '| [`/setup-browser-cookies`]'),

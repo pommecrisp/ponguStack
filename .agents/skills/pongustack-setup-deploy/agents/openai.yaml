@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · setup-deploy"
+  short_description: "Document a project’s deployment target and health checks."

@@ -5,7 +5,8 @@
     "moduleResolution": "bundler",
     "lib": [
       "ESNext",
-      "DOM"
+      "DOM",
+      "DOM.Iterable"
     ],
     "types": [
       "bun"

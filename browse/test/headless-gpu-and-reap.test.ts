@@ -170,7 +170,7 @@ describe('stop-reap wiring pins (#2709)', () => {
 
     // 4. Headed-connect stale path: reap sits between killOrphanChromium()
     //    (which cannot see the lock-less headless child) and the unlink.
-    const connect = between("if (command === 'connect')", 'Launching headed Chromium');
+    const connect = between("if (command === 'connect')", 'Launching ponguStack Chromium');
     expect(connect).toMatch(
       /await killOrphanChromium\(\);[\s\S]*if \(staleState\) await reapRecordedChromium\(staleState\);[\s\S]*safeUnlinkQuiet\(config\.stateFile\);/,
     );

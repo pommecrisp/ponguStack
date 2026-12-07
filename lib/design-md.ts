@@ -51,12 +51,12 @@ export type TokenGroup = (typeof TOKEN_GROUPS)[number];
 export const FORMAT_MARKER_PREFIX = 'gstack: design-md-format=';
 export const FORMAT_CHOICES = ['spec', 'legacy-keep'] as const;
 export type FormatChoice = (typeof FORMAT_CHOICES)[number];
-const MARKER_RE_BODY = FORMAT_MARKER_PREFIX.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(' + FORMAT_CHOICES.join('|') + ')';
+const MARKER_RE_BODY = '(?:gstack|ponguStack): design-md-format=' + '(' + FORMAT_CHOICES.join('|') + ')';
 /** `<!-- gstack: design-md-format=... -->` on line 1 (legacy files) */
 const LEGACY_MARKER_RE = new RegExp('^<!--[ \\t]*' + MARKER_RE_BODY + '[ \\t]*-->\\n?');
 /** `# gstack: design-md-format=...` as a YAML comment inside the front matter (spec files) */
 // `[ \\t]*$`, never `\\s*$`: a multi-line match would swallow the blank line after the marker.
-const YAML_MARKER_RE = new RegExp('^# ' + MARKER_RE_BODY + '[ \\t]*$', 'm');
+const YAML_MARKER_RE = new RegExp('^# (?:gstack|ponguStack): (?:[A-Za-z][A-Za-z0-9_-]* )*design-md-format=(' + FORMAT_CHOICES.join('|') + ')[ \\t]*$', 'm');
 /** The marker line inside front matter, newline included (renderDesignMd drops it before re-emitting the marker itself). */
 const YAML_MARKER_LINE_RE = new RegExp(YAML_MARKER_RE.source + '\\n', 'm');
 /** A front matter opener immediately followed by the marker line (insertMarker replaces the old choice). */
@@ -266,11 +266,13 @@ export interface RenderOptions {
 
 export function renderDesignMd(doc: DesignMdDoc, opts: RenderOptions = {}): string {
   const parts: string[] = [];
+  const annotatedPrefix = doc.frontmatterText?.match(/^# ((?:gstack|ponguStack): (?:[A-Za-z][A-Za-z0-9_-]* )*)design-md-format=/m)?.[1];
+  const prefix = annotatedPrefix ? `${annotatedPrefix}design-md-format=` : FORMAT_MARKER_PREFIX;
   const fm = opts.emitFrontmatter && doc.frontmatter ? emitYamlBlock(doc.frontmatter) + '\n' : doc.frontmatterText;
   if (fm !== null) {
     const body = fm.replace(YAML_MARKER_LINE_RE, '');
     parts.push('---');
-    if (doc.marker) parts.push(`# ${FORMAT_MARKER_PREFIX}${doc.marker}`);
+    if (doc.marker) parts.push(`# ${prefix}${doc.marker}`);
     parts.push(body.replace(/\n$/, ''));
     parts.push('---');
     if (doc.preamble) parts.push('', doc.preamble);

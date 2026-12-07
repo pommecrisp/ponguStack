@@ -281,7 +281,9 @@ describe('cleanup and screenshot buttons', () => {
   test('sidepanel.html contains cleanup and screenshot buttons in chat toolbar', () => {
     expect(html).toContain('chat-cleanup-btn');
     expect(html).toContain('chat-screenshot-btn');
-    expect(html).toContain('quick-actions');
+    expect(html).toContain('codex-form');
+    expect(html).toContain('sidepanel-codex.js');
+    expect(html).not.toContain('<script src="sidepanel-terminal.js">');
   });
 
   test('cleanup button injects smart prompt into the live PTY (not just deterministic selectors)', () => {
@@ -650,20 +652,19 @@ describe('welcome page', () => {
     expect(welcomeExists).toBe(true);
   });
 
-  test('welcome page has GStack Browser branding', () => {
-    expect(welcomeSrc).toContain('GStack Browser');
+  test('welcome page has ponguStack Browser branding', () => {
+    expect(welcomeSrc).toContain('ponguStack Browser');
   });
 
-  test('welcome page has extension-ready listener to hide prompt', () => {
-    expect(welcomeSrc).toContain('gstack-extension-ready');
-    expect(welcomeSrc).toContain('sidebar-prompt');
+  test('welcome page describes the current Codex execution and handoff limits', () => {
+    expect(welcomeSrc).toContain('read-only project tasks');
+    expect(welcomeSrc).toContain('Complete sign-in and MFA yourself');
+    expect(welcomeSrc).not.toContain('Claude Code');
   });
 
-  test('welcome page points RIGHT toward sidebar (not UP at toolbar)', () => {
-    // Up arrow can never align with browser chrome. Right arrow always
-    // points toward the sidebar area regardless of window size.
-    expect(welcomeSrc).not.toContain('arrow-up');
-    expect(welcomeSrc).toContain('arrow-right');
+  test('welcome page describes the real launcher instead of a legacy chat agent', () => {
+    expect(welcomeSrc).toContain('node bin/pongustack.mjs browse snapshot -i');
+    expect(welcomeSrc).toContain('Chromium keeps its vendor executable identity');
   });
 
   test('welcome page has left-aligned text (no center-align on headings)', () => {
@@ -672,8 +673,8 @@ describe('welcome page', () => {
   });
 
   test('welcome page uses dark theme', () => {
-    expect(welcomeSrc).toContain('#0C0C0C'); // --base (near-black)
-    expect(welcomeSrc).toContain('#141414'); // --surface (card bg)
+    expect(welcomeSrc.toLowerCase()).toContain('#0c0c0c'); // --base (near-black)
+    expect(welcomeSrc).toContain('#18181b'); // --surface (card bg)
   });
 });
 
@@ -708,7 +709,7 @@ describe('server /welcome endpoint', () => {
     // to inline HTML fallback page (PR #822)
     const resp = await welcomeWithoutPages();
     expect(resp.status).toBe(200);
-    expect(await resp.text()).toContain('GStack Browser ready');
+    expect(await resp.text()).toContain('ponguStack Browser ready');
   });
 });
 
@@ -840,9 +841,9 @@ describe('sidebar arrow hint hide flow (4-step signal chain)', () => {
   });
 
   // Step 4: welcome page hides arrow on gstack-extension-ready
-  test('step 4: welcome page hides arrow on gstack-extension-ready event', () => {
-    expect(welcomeSrc).toContain("'gstack-extension-ready'");
-    expect(welcomeSrc).toContain("classList.add('hidden')");
+  test('welcome uses persistent launch instructions without a transient arrow hint', () => {
+    expect(welcomeSrc).toContain('Open Extensions in the toolbar');
+    expect(welcomeSrc).not.toContain('sidebar-prompt');
   });
 
   test('step 4: welcome page does NOT auto-hide via status pill polling', () => {
@@ -933,7 +934,7 @@ describe('BROWSE_NO_AUTOSTART (sidebar headless prevention)', () => {
   });
 
   test('cli.ts shows actionable error message when BROWSE_NO_AUTOSTART blocks', () => {
-    expect(cliSrc).toContain('/open-gstack-browser');
+    expect(cliSrc).toContain('$pongustack-open-pongustack-browser');
     expect(cliSrc).toContain('BROWSE_NO_AUTOSTART is set');
   });
 

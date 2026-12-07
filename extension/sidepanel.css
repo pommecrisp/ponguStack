@@ -1,38 +1,38 @@
-/* gstack browse — Side Panel
- * Design system: DESIGN.md (Industrial/Utilitarian, amber accent, zinc neutrals)
+/* ponguStack Browser — Side Panel
+ * Browser surface: Tokyo Night (DESIGN.md browser override)
  */
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
   /* Brand — amber accent, rare and meaningful */
-  --amber-400: #FBBF24;
-  --amber-500: #F59E0B;
-  --amber-600: #D97706;
+  --amber-400: #89b4fa;
+  --amber-500: #7aa2f7;
+  --amber-600: #7dcfff;
 
   /* Neutrals — cool zinc */
-  --zinc-50: #FAFAFA;
-  --zinc-400: #A1A1AA;
-  --zinc-600: #52525B;
+  --zinc-50: #c0caf5;
+  --zinc-400: #a9b1d6;
+  --zinc-600: #565f89;
   --zinc-800: #27272A;
 
   /* Surfaces */
-  --bg-base: #0C0C0C;
-  --bg-surface: #141414;
-  --bg-hover: #1a1a1a;
-  --border: #262626;
-  --border-subtle: #1f1f1f;
+  --bg-base: #1a1b26;
+  --bg-surface: #1f2335;
+  --bg-hover: #292e42;
+  --border: #3b4261;
+  --border-subtle: #292e42;
 
   /* Text hierarchy */
-  --text-heading: #FAFAFA;
-  --text-body: #e0e0e0;
-  --text-label: #A1A1AA;
-  --text-meta: #52525B;
+  --text-heading: #c0caf5;
+  --text-body: #c0caf5;
+  --text-label: #a9b1d6;
+  --text-meta: #565f89;
   --text-disabled: #3f3f46;
 
   /* Semantic */
   --success: #22C55E;
-  --warning: #F59E0B;
+  --warning: #e0af68;
   --error: #EF4444;
   --info: #3B82F6;
 
@@ -434,7 +434,7 @@ body::after {
   justify-content: space-between;
   gap: 6px;
   padding: 4px 8px;
-  border-bottom: 1px solid #1a1a1a;
+  border-bottom: 1px solid #292e42;
   background: #0a0a0a;
   flex-shrink: 0;
 }
@@ -445,7 +445,7 @@ body::after {
 }
 .terminal-toolbar-btn {
   background: transparent;
-  border: 1px solid #27272a;
+  border: 1px solid #292e42;
   color: #a1a1aa;
   padding: 3px 10px;
   font-size: 11px;
@@ -476,7 +476,7 @@ body::after {
 .terminal-install-card {
   margin: 24px;
   padding: 16px;
-  border: 1px solid #27272a;
+  border: 1px solid #292e42;
   border-radius: 6px;
   text-align: center;
 }
@@ -1553,3 +1553,25 @@ footer {
   outline: 2px solid var(--amber-500);
   outline-offset: 1px;
 }
+
+/* ponguStack Codex task surface */
+.codex-form { padding: 18px; display: grid; gap: 12px; }
+.codex-form label { font-weight: 600; font-size: 14px; }
+.codex-form textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 110px; border: 1px solid #565f89; border-radius: 8px; padding: 12px; background: #24283b; color: #c0caf5; font: inherit; }
+.codex-form textarea:focus { outline: 2px solid #7aa2f7; outline-offset: 2px; }
+.codex-actions { display: flex; gap: 10px; }
+.codex-actions button { padding: 9px 14px; border-radius: 7px; border: 1px solid #565f89; background: #292e42; color: #c0caf5; cursor: pointer; }
+.codex-actions button[type=submit] { background: #7aa2f7; color: #24283b; border-color: #7aa2f7; }
+.codex-actions button:disabled { opacity: .5; cursor: default; }
+.codex-status { padding: 0 18px; color: #7aa2f7; font-size: 12px; }
+.codex-output { margin: 12px 18px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.6; overflow: auto; }
+
+/* Per-task consent and interactive handoff */
+.codex-form select { width:100%; padding:10px; background:var(--bg-base); color:var(--text-body); border:1px solid var(--border); border-radius:8px; }
+.task-approval { margin:16px; padding:14px; border:1px solid #7aa2f7; border-radius:8px; overflow-wrap:anywhere; }
+.task-approval[hidden] { display:none; }
+.task-approval pre { white-space:pre-wrap; max-height:300px; overflow:auto; font:12px/1.6 var(--font-mono); margin:12px 0; }
+.task-approval .actions { display:flex; gap:8px; flex-wrap:wrap; }
+.task-approval button { padding:9px; background:#292e42; color:#c0caf5; border:1px solid #565f89; border-radius:6px; cursor:pointer; }
+.task-approval textarea { width:100%; background:var(--bg-base); color:var(--text-body); margin:8px 0; }
+.task-approval label { display:block; margin-top:12px; }

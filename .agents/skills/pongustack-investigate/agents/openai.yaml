@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · investigate"
+  short_description: "Diagnose a reproducible defect and verify its repair."

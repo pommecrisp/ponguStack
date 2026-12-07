@@ -627,7 +627,7 @@ describe('host config correctness', () => {
 describe('host contract: one tier vocabulary everywhere', () => {
   const setupSrc = fs.readFileSync(path.join(ROOT, 'setup'), 'utf8');
   const registrySrc = fs.readFileSync(path.join(ROOT, 'bin', 'gstack-install-registry.sh'), 'utf8');
-  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const readme = fs.readFileSync(path.join(ROOT, 'docs/inherited-hosts.md'), 'utf8');
   const hostDoc = fs.readFileSync(path.join(ROOT, 'docs', 'ADDING_A_HOST.md'), 'utf8');
   const byTier = (tier: string) => ALL_HOST_CONFIGS.filter(c => c.tier === tier).map(c => c.name);
 
@@ -676,7 +676,7 @@ describe('host contract: one tier vocabulary everywhere', () => {
     expect(help).toContain('--host auto');
   });
 
-  test('README host matrix has one row per host with its tier and install command', () => {
+  test('inherited host reference has one row per host with its tier and install command', () => {
     const start = readme.indexOf('| Agent | Tier |');
     expect(start, 'README has the host matrix').toBeGreaterThan(-1);
     const rows = readme.slice(start).split('\n').slice(2).filter(l => l.startsWith('|'));

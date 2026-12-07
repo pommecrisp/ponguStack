@@ -935,11 +935,17 @@ describe("integration (smoke)", () => {
   // Bumps timeout to 30s — the test spawns a real `bun run` subprocess that
   // does a `gh pr list` against the live GitHub API to inspect claimed slots.
   // Network latency makes 5s tight on developer machines.
-  test("CLI runs against real repo and emits parseable JSON", async () => {
+  test("CLI runs against an isolated supported-version repo and emits parseable JSON", async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'next-version-cli-'));
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: repo, timeout: 10000 });
+    writeFileSync(join(repo, 'VERSION'), '1.6.3.0\n');
+    execFileSync('git', ['add', 'VERSION'], { cwd: repo, timeout: 10000 });
+    execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'initial'], { cwd: repo, timeout: 10000 });
+    try {
     const proc = Bun.spawnSync([
-      "bun",
+      process.execPath,
       "run",
-      "./bin/gstack-next-version",
+      SMOKE_SCRIPT,
       "--base",
       "main",
       "--bump",
@@ -948,7 +954,8 @@ describe("integration (smoke)", () => {
       "1.6.3.0",
       "--workspace-root",
       "null", // skip sibling scan in CI
-    ], { timeout: 30_000 });
+    ], { cwd: repo, timeout: 30_000 });
+    expect(proc.exitCode, new TextDecoder().decode(proc.stderr)).toBe(0);
     const out = new TextDecoder().decode(proc.stdout);
     const parsed = JSON.parse(out);
     expect(parsed).toHaveProperty("version");
@@ -961,6 +968,7 @@ describe("integration (smoke)", () => {
     expect(parsed).toHaveProperty("siblings");
     expect(parsed.siblings).toEqual([]); // --workspace-root null disabled scanning
     expect(parsed).toHaveProperty("version_path", "VERSION"); // default when no config + no flag
+    } finally { rmSync(repo, { recursive: true, force: true }); }
   }, 30_000); // Headroom over the 4-5s wall time of the spawned process under load
 
   test("CLI runs with --version-path and surfaces it in JSON output", async () => {

@@ -124,7 +124,7 @@ export function csoProducerHelperLauncher(opts: RunOpts): string | undefined {
   if (typeof launcher !== 'string') throw new Error('CSO producer helper launcher must be an absolute normalized trusted path');
   const suffix = process.platform === 'win32' ? '.exe' : '';
   if (!path.isAbsolute(launcher) || path.normalize(launcher) !== launcher || path.basename(launcher) !== `gstack-cso-launcher${suffix}` ||
-      !/^[A-Za-z0-9_./:\\-]+$/.test(launcher)) {
+      !/^[A-Za-z0-9_./:\\~-]+$/.test(launcher)) {
     throw new Error('CSO producer helper launcher must be an absolute normalized trusted path');
   }
   return launcher;
@@ -136,7 +136,7 @@ export function csoProducerHelperGeneration(opts: RunOpts): string | undefined {
   const launcher = csoProducerHelperLauncher(opts);
   if (typeof generation !== 'string' || !path.isAbsolute(generation) || path.normalize(generation) !== generation ||
       path.basename(generation) !== '.gstack-cso-generation' || path.dirname(generation) !== path.dirname(launcher!) ||
-      !/^[A-Za-z0-9_./:\\-]+$/.test(generation)) {
+      !/^[A-Za-z0-9_./:\\~-]+$/.test(generation)) {
     throw new Error('CSO producer helper generation must be the exact adjacent absolute normalized trusted path');
   }
   return generation;

@@ -1,0 +1,3 @@
+interface:
+  display_name: "ponguStack · canary"
+  short_description: "Check a deployed service for regressions after release."
